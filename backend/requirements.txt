@@ -1,0 +1,2 @@
+go get github.com/gin-gonic/gin github.com/go-sql-driver/mysql gorm.io/gorm gorm.io/driver/mysql golang.org/x/crypto/bcrypt github.com/golang-jwt/jwt/v5
+go install github.com/pressly/goose/v3/cmd/goose@latest
