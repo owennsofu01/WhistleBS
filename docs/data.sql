@@ -25,7 +25,7 @@ CREATE TABLE IF NOT EXISTS cms_users (
     role ENUM('Admin', 'Investigator') NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- +goose Down
+
 DROP TABLE IF EXISTS case_reports;
 DROP TABLE IF EXISTS whistleblowing_cases;
 DROP TABLE IF EXISTS cms_users;
