@@ -1,4 +1,4 @@
--- +goose Up
+
 -- Table: whistleblowing_cases
 CREATE TABLE IF NOT EXISTS whistleblowing_cases (
     case_id VARCHAR(36) NOT NULL PRIMARY KEY,
