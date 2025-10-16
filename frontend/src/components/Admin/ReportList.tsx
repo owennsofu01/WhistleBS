@@ -1,22 +1,53 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 
-const ReportList: React.FC = () => {
-  const reports = [
-    { id: 1, title: "Bribery Case", category: "Corruption" },
-    { id: 2, title: "Harassment Complaint", category: "HR" },
-  ];
+interface Report {
+  title: string;
+  description: string;
+  category: string;
+  anonymous: boolean;
+  name?: string;
+  email?: string;
+  files?: any[];
+  assignedOfficer: string; // current responsible officer
+  trackingNumber: string;
+  status?: string;
+  transferredFrom?: string; // optional: who transferred it
+}
+
+interface Props {
+  loggedInOfficer: string; // e.g., "John Banda"
+}
+
+const ReportList: React.FC<Props> = ({ loggedInOfficer }) => {
+  const [reports, setReports] = useState<Report[]>([]);
+
+  useEffect(() => {
+    fetch("/form.json")
+      .then((res) => res.json())
+      .then((data: Report[]) => {
+        // Show reports assigned to the officer OR transferred to them
+        const officerReports = data.filter(
+          (r) =>
+            r.assignedOfficer.toLowerCase().trim() === loggedInOfficer.toLowerCase().trim() ||
+r.transferredFrom?.toLowerCase().trim() === loggedInOfficer.toLowerCase().trim()
+
+        );
+        setReports(officerReports);
+      })
+      .catch((err) => console.error("Error loading form.json:", err));
+  }, [loggedInOfficer]);
 
   return (
     <div className="min-h-screen bg-gray-100 p-8">
       <div className="max-w-6xl mx-auto">
-        {/* Header Section */}
+        {/* Header */}
         <div className="flex items-center justify-between mb-6">
           <h2 className="text-3xl font-semibold text-gray-800">
-            Report Management
+            Cases Assigned & Transferred
           </h2>
           <Link
-            to="/admin"
+            to="/officer"
             className="text-blue-600 hover:text-blue-800 font-medium transition"
           >
             ← Back to Dashboard
@@ -29,7 +60,7 @@ const ReportList: React.FC = () => {
             <thead className="bg-gradient-to-r from-blue-600 to-blue-700 text-white">
               <tr>
                 <th className="py-3 px-5 text-left text-sm font-semibold uppercase tracking-wider">
-                  ID
+                  Tracking Number
                 </th>
                 <th className="py-3 px-5 text-left text-sm font-semibold uppercase tracking-wider">
                   Title
@@ -37,36 +68,68 @@ const ReportList: React.FC = () => {
                 <th className="py-3 px-5 text-left text-sm font-semibold uppercase tracking-wider">
                   Category
                 </th>
+                <th className="py-3 px-5 text-left text-sm font-semibold uppercase tracking-wider">
+                  Status
+                </th>
+                <th className="py-3 px-5 text-left text-sm font-semibold uppercase tracking-wider">
+                  Assigned Officer
+                </th>
                 <th className="py-3 px-5 text-center text-sm font-semibold uppercase tracking-wider">
                   Action
                 </th>
               </tr>
             </thead>
             <tbody>
-              {reports.map((report, index) => (
-                <tr
-                  key={report.id}
-                  className={`border-b last:border-none transition ${
-                    index % 2 === 0 ? "bg-gray-50" : "bg-white"
-                  } hover:bg-blue-50`}
-                >
-                  <td className="py-3 px-5 text-gray-700 font-medium">
-                    {report.id}
-                  </td>
-                  <td className="py-3 px-5 text-gray-800 font-semibold">
-                    {report.title}
-                  </td>
-                  <td className="py-3 px-5 text-gray-600">{report.category}</td>
-                  <td className="py-3 px-5 text-center">
-                    <Link
-                      to={`/reports/${report.id}`}
-                      className="inline-block bg-blue-600 text-white px-4 py-1.5 rounded-lg hover:bg-blue-700 transition font-medium"
-                    >
-                      View
-                    </Link>
+              {reports.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="py-4 text-center text-gray-500">
+                    No cases assigned or transferred to you.
                   </td>
                 </tr>
-              ))}
+              ) : (
+                reports.map((report) => {
+                  const isTransferred =
+                    report.assignedOfficer.toLowerCase() !==
+                    loggedInOfficer.toLowerCase();
+                  return (
+                    <tr
+                      key={report.trackingNumber}
+                      className={`border-b last:border-none hover:bg-blue-50 transition ${
+                        isTransferred ? "bg-gray-50" : ""
+                      }`}
+                    >
+                      <td className="py-3 px-5 text-gray-700 font-medium">
+                        {report.trackingNumber}
+                      </td>
+                      <td className="py-3 px-5 text-gray-800 font-semibold">
+                        {report.title}
+                      </td>
+                      <td className="py-3 px-5 text-gray-600">{report.category}</td>
+                      <td className="py-3 px-5 text-gray-700 font-medium">
+                        {report.status || "Submitted"}
+                      </td>
+                      <td className="py-3 px-5 text-gray-700">
+                        {report.assignedOfficer}
+                        {isTransferred && (
+                          <span className="text-sm text-gray-500 ml-1">(Transferred)</span>
+                        )}
+                      </td>
+                      <td className="py-3 px-5 text-center">
+                        <Link
+                          to={`/reports/${report.trackingNumber}`}
+                          className={`inline-block px-4 py-1.5 rounded-lg font-medium transition ${
+                            isTransferred
+                              ? "bg-gray-500 text-white cursor-not-allowed"
+                              : "bg-blue-600 text-white hover:bg-blue-700"
+                          }`}
+                        >
+                          View
+                        </Link>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
             </tbody>
           </table>
         </div>
