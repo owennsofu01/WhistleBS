@@ -70,22 +70,22 @@ const ReportFormWizard: React.FC = () => {
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
   ) => {
     const { name, value } = e.target;
-    setFormData({ ...formData, [name]: value });
+    setFormData(prev => ({ ...prev, [name]: value }));
   };
 
   const handleCheckboxChange = () => {
-    setFormData({
-      ...formData,
-      anonymous: !formData.anonymous,
+    setFormData(prev => ({
+      ...prev,
+      anonymous: !prev.anonymous,
       name: '',
       email: '',
-    });
+    }));
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) {
       const filesArray = Array.from(e.target.files);
-      setFormData({ ...formData, files: filesArray });
+      setFormData(prev => ({ ...prev, files: filesArray }));
 
       const previewsArray = filesArray.map((file) => {
         let type: 'image' | 'video' | 'audio' | 'other' = 'other';
@@ -114,12 +114,14 @@ const ReportFormWizard: React.FC = () => {
 
   const handleSubmit = () => {
     const trackingNumber = generateTrackingNumber();
-    const newReport: Report = { ...formData, trackingNumber, status: 'Submitted' };
+    const assigned = formData.assignedOfficer ? formData.assignedOfficer : "HR";
+
+    const newReport: Report = { ...formData, trackingNumber, status: 'Submitted', assignedOfficer: assigned };
 
     const updatedReports = [...reports, newReport];
     setReports(updatedReports);
 
-    alert(`✅ Report Submitted Successfully!\nTracking Number: ${trackingNumber}`);
+    alert(`✅ Report Submitted Successfully!\nTracking Number: ${trackingNumber}\nAssigned Officer: ${assigned}`);
 
     // Reset form
     setFormData({
@@ -137,12 +139,30 @@ const ReportFormWizard: React.FC = () => {
     setStep(1);
   };
 
-  const downloadJSON = () => {
-    const blob = new Blob([JSON.stringify(reports, null, 2)], { type: 'application/json' });
+  // Download as DOC file
+  const downloadDOC = () => {
+    let content = '';
+    reports.forEach((r, idx) => {
+      content += `Report ${idx + 1}\n`;
+      content += `Title: ${r.title}\n`;
+      content += `Description: ${r.description}\n`;
+      content += `Category: ${r.category}\n`;
+      content += `Person Involved: ${r.personInvolved || 'Not specified'}\n`;
+      content += `Assigned Officer: ${r.assignedOfficer || 'HR'}\n`;
+      content += `Anonymous: ${r.anonymous ? 'Yes' : 'No'}\n`;
+      if (!r.anonymous) {
+        content += `Name: ${r.name}\n`;
+        content += `Email: ${r.email}\n`;
+      }
+      content += `Tracking Number: ${r.trackingNumber}\n`;
+      content += `Status: ${r.status}\n\n`;
+    });
+
+    const blob = new Blob([content], { type: 'application/msword' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'form.json';
+    link.download = 'reports.doc';
     link.click();
   };
 
@@ -150,12 +170,18 @@ const ReportFormWizard: React.FC = () => {
   const Step1 = () => (
     <div className="space-y-4">
       <div>
-        <label className="block font-semibold text-gray-700">Title</label>
-        <input type="text" name="title" value={formData.title} onChange={handleChange} className="w-full border border-gray-300 rounded-md p-3 focus:ring-2 focus:ring-blue-500 focus:outline-none transition" placeholder="Enter report title" required />
+        <label className="block font-semibold text-gray-700">Category</label>
+        <select name="category" value={formData.category} onChange={handleChange} className="w-full border border-gray-300 rounded-md p-3 focus:ring-2 focus:ring-blue-500 focus:outline-none transition">
+          <option value="">Select Category</option>
+          <option value="Fraud">Fraud</option>
+          <option value="Harassment">Harassment</option>
+          <option value="Corruption">Corruption</option>
+          <option value="Misconduct">Misconduct</option>
+        </select>
       </div>
       <div>
         <label className="block font-semibold text-gray-700">Description</label>
-        <textarea name="description" rows={5} value={formData.description} onChange={handleChange} className="w-full border border-gray-300 rounded-md p-3 focus:ring-2 focus:ring-blue-500 focus:outline-none transition" placeholder="Provide a detailed description" required />
+        <textarea name="description" rows={5} value={formData.description} onChange={handleChange} className="w-full border border-gray-300 rounded-md p-3 focus:ring-2 focus:ring-blue-500 focus:outline-none transition" placeholder="Provide a detailed description" />
       </div>
       <div>
         <label className="block font-semibold text-gray-700">Person Involved</label>
@@ -167,19 +193,13 @@ const ReportFormWizard: React.FC = () => {
   const Step2 = () => (
     <div className="space-y-4">
       <div>
-        <label className="block font-semibold text-gray-700">Category</label>
-        <select name="category" value={formData.category} onChange={handleChange} className="w-full border border-gray-300 rounded-md p-3 focus:ring-2 focus:ring-blue-500 focus:outline-none transition" required>
-          <option value="">Select Category</option>
-          <option value="Fraud">Fraud</option>
-          <option value="Harassment">Harassment</option>
-          <option value="Corruption">Corruption</option>
-          <option value="Misconduct">Misconduct</option>
-        </select>
-      </div>
-
-      <div>
-        <label className="block font-semibold text-gray-700">Assign Officer</label>
-        <select name="assignedOfficer" value={formData.assignedOfficer || ""} onChange={handleChange} className="w-full border border-gray-300 rounded-md p-3 focus:ring-2 focus:ring-blue-500 focus:outline-none transition" required>
+        <label className="block font-semibold text-gray-700">Assign Officer (Optional)</label>
+        <select
+          name="assignedOfficer"
+          value={formData.assignedOfficer || ""}
+          onChange={handleChange}
+          className="w-full border border-gray-300 rounded-md p-3 focus:ring-2 focus:ring-blue-500 focus:outline-none transition"
+        >
           <option value="">Select Officer</option>
           {availableOfficers.map((officer, idx) => (
             <option key={idx} value={officer.name}>
@@ -193,11 +213,11 @@ const ReportFormWizard: React.FC = () => {
         <div className="space-y-3">
           <div>
             <label className="block font-semibold text-gray-700">Your Name</label>
-            <input type="text" name="name" value={formData.name} onChange={handleChange} className="w-full border border-gray-300 rounded-md p-3 focus:ring-2 focus:ring-blue-500 focus:outline-none transition" placeholder="Enter your name" required={!formData.anonymous} />
+            <input type="text" name="name" value={formData.name} onChange={handleChange} className="w-full border border-gray-300 rounded-md p-3 focus:ring-2 focus:ring-blue-500 focus:outline-none transition" placeholder="Enter your name" />
           </div>
           <div>
             <label className="block font-semibold text-gray-700">Email</label>
-            <input type="email" name="email" value={formData.email} onChange={handleChange} className="w-full border border-gray-300 rounded-md p-3 focus:ring-2 focus:ring-blue-500 focus:outline-none transition" placeholder="Enter your email" required={!formData.anonymous} />
+            <input type="email" name="email" value={formData.email} onChange={handleChange} className="w-full border border-gray-300 rounded-md p-3 focus:ring-2 focus:ring-blue-500 focus:outline-none transition" placeholder="Enter your email" />
           </div>
         </div>
       )}
@@ -235,7 +255,7 @@ const ReportFormWizard: React.FC = () => {
       <p><strong>Description:</strong> {formData.description}</p>
       <p><strong>Category:</strong> {formData.category}</p>
       <p><strong>Person Involved:</strong> {formData.personInvolved || 'Not specified'}</p>
-      <p><strong>Assigned Officer:</strong> {formData.assignedOfficer || 'Not assigned'}</p>
+      <p><strong>Assigned Officer:</strong> {formData.assignedOfficer || 'HR'}</p>
       <p><strong>Anonymous:</strong> {formData.anonymous ? 'Yes' : 'No'}</p>
       {!formData.anonymous && (
         <>
@@ -250,10 +270,11 @@ const ReportFormWizard: React.FC = () => {
     <div className="max-w-2xl mx-auto bg-white shadow-lg rounded-lg p-8 space-y-6 border border-gray-200">
       <h1 className="text-2xl font-bold text-gray-800 text-center mb-4">Submit a Whistleblowing Report</h1>
 
-      {step === 1 && <Step1 />}
-      {step === 2 && <Step2 />}
-      {step === 3 && <Step3 />}
-      {step === 4 && <Step4 />}
+      {/* Keep all steps mounted but toggle visibility */}
+      <div className={step === 1 ? "block" : "hidden"}><Step1 /></div>
+      <div className={step === 2 ? "block" : "hidden"}><Step2 /></div>
+      <div className={step === 3 ? "block" : "hidden"}><Step3 /></div>
+      <div className={step === 4 ? "block" : "hidden"}><Step4 /></div>
 
       <div className="flex justify-between mt-6">
         {step > 1 ? (
@@ -268,7 +289,7 @@ const ReportFormWizard: React.FC = () => {
       </div>
 
       <div className="flex justify-center mt-4">
-        <button onClick={downloadJSON} className="px-6 py-2 bg-gray-600 text-white rounded-md hover:bg-gray-700 transition">Download Updated form.json</button>
+        <button onClick={downloadDOC} className="px-6 py-2 bg-gray-600 text-white rounded-md hover:bg-gray-700 transition">Download DOC File</button>
       </div>
 
       <div className="mt-4 text-center text-gray-500">Step {step} of 4</div>

@@ -31,12 +31,7 @@ const AdminDashboard: React.FC = () => {
           <Link to="/admin" className="block text-gray-700 hover:text-blue-600 font-medium">
             Dashboard
           </Link>
-          <Link to="/admin/users" className="block text-gray-700 hover:text-blue-600 font-medium">
-            Manage Users & Roles
-          </Link>
-          <Link to="/admin/categories" className="block text-gray-700 hover:text-blue-600 font-medium">
-            Configure Categories
-          </Link>
+         
           <Link to="/admin/analytics" className="block text-gray-700 hover:text-blue-600 font-medium">
             View Analytics
           </Link>
@@ -115,22 +110,7 @@ const AdminDashboard: React.FC = () => {
             </Link>
           </div>
 
-          <div className="bg-white p-6 rounded-lg shadow hover:shadow-md transition">
-            <h3 className="text-lg font-bold text-gray-800 mb-3 flex items-center gap-2">
-              <FiSettings className="text-yellow-600" /> Configure Categories
-            </h3>
-            <p className="text-gray-600">
-              Manage reporting categories such as corruption, fraud, or harassment
-              to organize submitted reports effectively.
-            </p>
-            <Link
-              to="/admin/categories"
-              className="text-blue-600 hover:text-blue-800 mt-3 inline-block font-medium"
-            >
-              Go to Category Settings →
-            </Link>
-          </div>
-
+          
           <div className="bg-white p-6 rounded-lg shadow hover:shadow-md transition">
             <h3 className="text-lg font-bold text-gray-800 mb-3 flex items-center gap-2">
               <FiPieChart className="text-purple-600" /> View Analytics

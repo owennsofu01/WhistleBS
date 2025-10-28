@@ -1,22 +1,24 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { setUserSession, getUserSession } from "../components/Common/auth";
+import { FiEye, FiEyeOff } from "react-icons/fi";
 
 interface User {
   username: string;
   email: string;
   password: string;
-  role: "admin" | "officer";
+  role: "admin" | "officer" | "hr"; // added hr
 }
 
 const users: User[] = [
   { username: "admin", email: "admin@example.com", password: "admin123", role: "admin" },
   { username: "John Banda", email: "john@example.com", password: "john123", role: "officer" },
   { username: "Mary Phiri", email: "mary@example.com", password: "mary123", role: "officer" },
+  { username: "HR User", email: "hr@example.com", password: "hr123", role: "hr" }, // hr user
 ];
 
 interface LoginProps {
-  setLoggedInOfficer?: (name: string) => void; // optional prop from App
+  setLoggedInOfficer?: (name: string) => void;
 }
 
 const Login: React.FC<LoginProps> = ({ setLoggedInOfficer }) => {
@@ -24,14 +26,14 @@ const Login: React.FC<LoginProps> = ({ setLoggedInOfficer }) => {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const navigate = useNavigate();
 
-  // Redirect if already logged in
   useEffect(() => {
     const user = getUserSession();
     if (user) {
       if (user.role === "admin") navigate("/admin");
-      else if (user.role === "officer") navigate("/officer");
+      else if (user.role === "officer" || user.role === "hr") navigate("/officer"); // hr uses officer dashboard
     }
   }, [navigate]);
 
@@ -53,12 +55,12 @@ const Login: React.FC<LoginProps> = ({ setLoggedInOfficer }) => {
 
       setUserSession({ username: user.username, role: user.role });
 
-      if (user.role === "officer" && setLoggedInOfficer) {
+      if ((user.role === "officer" || user.role === "hr") && setLoggedInOfficer) {
         setLoggedInOfficer(user.username);
       }
 
       if (user.role === "admin") navigate("/admin");
-      else if (user.role === "officer") navigate("/officer");
+      else if (user.role === "officer" || user.role === "hr") navigate("/officer"); // hr uses same dashboard
 
       setLoading(false);
     }, 1000);
@@ -80,14 +82,26 @@ const Login: React.FC<LoginProps> = ({ setLoggedInOfficer }) => {
             className="w-full border border-gray-300 px-4 py-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
             required
           />
-          <input
-            type="password"
-            placeholder="Password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="w-full border border-gray-300 px-4 py-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-            required
-          />
+
+          {/* Password field with visibility toggle */}
+          <div className="relative">
+            <input
+              type={showPassword ? "text" : "password"}
+              placeholder="Password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="w-full border border-gray-300 px-4 py-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 pr-12"
+              required
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              className="absolute right-3 top-3 text-gray-600 hover:text-gray-800"
+            >
+              {showPassword ? <FiEyeOff /> : <FiEye />}
+            </button>
+          </div>
+
           <button
             type="submit"
             className={`w-full flex items-center justify-center gap-2 bg-blue-600 text-white px-4 py-3 rounded-lg font-medium transition hover:bg-blue-700 ${
@@ -102,14 +116,7 @@ const Login: React.FC<LoginProps> = ({ setLoggedInOfficer }) => {
                 fill="none"
                 viewBox="0 0 24 24"
               >
-                <circle
-                  className="opacity-25"
-                  cx="12"
-                  cy="12"
-                  r="10"
-                  stroke="currentColor"
-                  strokeWidth="4"
-                ></circle>
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                 <path
                   className="opacity-75"
                   fill="currentColor"
@@ -122,8 +129,7 @@ const Login: React.FC<LoginProps> = ({ setLoggedInOfficer }) => {
         </form>
 
         <p className="mt-6 text-gray-500 text-center text-sm">
-          Don't have an account?{" "}
-          <span className="text-blue-600 font-medium">Contact Admin</span>
+          Don't have an account? <span className="text-blue-600 font-medium">Contact Admin</span>
         </p>
 
         {/* Home button */}

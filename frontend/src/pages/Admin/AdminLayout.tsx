@@ -3,8 +3,7 @@ import { Link, Outlet, useLocation } from "react-router-dom";
 import {
   FiMenu,
   FiX,
-  FiUsers,
-  FiSettings,
+ 
   FiPieChart,
   FiActivity,
   FiHome,
@@ -17,8 +16,7 @@ const AdminLayout: React.FC = () => {
 
   const links = [
     { path: "/admins", label: "Dashboard", icon: <FiHome /> },
-    { path: "/admin/users", label: "Users & Roles", icon: <FiUsers /> },
-    { path: "/admin/categories", label: "Categories", icon: <FiSettings /> },
+   
     { path: "/admin/analytics", label: "Analytics", icon: <FiPieChart /> },
     { path: "/admin/monitoring", label: "Monitoring", icon: <FiActivity /> },
   ];

@@ -4,7 +4,7 @@ import { isAuthenticated, getUserSession } from "./auth";
 
 interface ProtectedRouteProps {
   children: JSX.Element;
-  role: "admin" | "officer";
+  role: "admin" | "officer" | "hr"; // added "hr"
 }
 
 const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, role }) => {

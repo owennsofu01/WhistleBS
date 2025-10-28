@@ -40,6 +40,7 @@ interface Props {
   loggedInOfficer: string;
 }
 
+// Sample officers (in production, fetch from backend)
 const availableOfficers: Officer[] = [
   { name: "John Banda", department: "Legal", isAvailable: true },
   { name: "Mary Phiri", department: "Audit", isAvailable: false },
@@ -90,9 +91,7 @@ const ReportDetails: React.FC<Props> = ({ loggedInOfficer }) => {
   const isAssigned =
     report.assignedOfficer?.toLowerCase() === loggedInOfficer.toLowerCase();
 
-  const handleStatusChange = (newStatus: string) => {
-    setStatus(newStatus);
-  };
+  const handleStatusChange = (newStatus: string) => setStatus(newStatus);
 
   const handleSaveStatus = () => {
     if (!report) return;
@@ -154,50 +153,50 @@ const ReportDetails: React.FC<Props> = ({ loggedInOfficer }) => {
         <div className="bg-white rounded-2xl shadow-lg p-6 space-y-4">
           <h3 className="text-xl font-semibold text-gray-800 mb-4">Summary</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="flex flex-col">
+            <div>
               <span className="text-gray-500 font-medium">Tracking Number</span>
-              <span className="text-gray-800 font-semibold">{report.trackingNumber}</span>
+              <p className="text-gray-800 font-semibold">{report.trackingNumber}</p>
             </div>
-            <div className="flex flex-col">
+            <div>
               <span className="text-gray-500 font-medium">Title</span>
-              <span className="text-gray-800 font-semibold">{report.title}</span>
+              <p className="text-gray-800 font-semibold">{report.title}</p>
             </div>
-            <div className="flex flex-col">
+            <div>
               <span className="text-gray-500 font-medium">Category</span>
-              <span className="text-gray-800">{report.category}</span>
+              <p className="text-gray-800">{report.category}</p>
             </div>
-            <div className="flex flex-col">
+            <div>
               <span className="text-gray-500 font-medium">Department</span>
-              <span className="text-gray-800">{report.department || "Not specified"}</span>
+              <p className="text-gray-800">{report.department || "-"}</p>
             </div>
-            <div className="flex flex-col">
+            <div>
               <span className="text-gray-500 font-medium">Anonymous</span>
-              <span className="text-gray-800">{report.anonymous ? "Yes" : "No"}</span>
+              <p className="text-gray-800">{report.anonymous ? "Yes" : "No"}</p>
             </div>
             {!report.anonymous && (
               <>
-                <div className="flex flex-col">
+                <div>
                   <span className="text-gray-500 font-medium">Complainant Name</span>
-                  <span className="text-gray-800">{report.name || "-"}</span>
+                  <p className="text-gray-800">{report.name || "-"}</p>
                 </div>
-                <div className="flex flex-col">
+                <div>
                   <span className="text-gray-500 font-medium">Complainant Email</span>
-                  <span className="text-gray-800">{report.email || "-"}</span>
+                  <p className="text-gray-800">{report.email || "-"}</p>
                 </div>
               </>
             )}
-            <div className="flex flex-col">
+            <div>
               <span className="text-gray-500 font-medium">Person Involved</span>
-              <span className="text-gray-800">{report.personInvolved || "-"}</span>
+              <p className="text-gray-800">{report.personInvolved || "-"}</p>
             </div>
-            <div className="flex flex-col">
+            <div>
               <span className="text-gray-500 font-medium">Status</span>
               {isAssigned ? (
-                <>
+                <div className="flex items-center gap-2 mt-1">
                   <select
                     value={status}
                     onChange={(e) => handleStatusChange(e.target.value)}
-                    className="border px-3 py-1 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 mt-1"
+                    className="border px-3 py-1 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                   >
                     <option value="Submitted">Submitted</option>
                     <option value="Pending">Pending</option>
@@ -206,13 +205,13 @@ const ReportDetails: React.FC<Props> = ({ loggedInOfficer }) => {
                   </select>
                   <button
                     onClick={handleSaveStatus}
-                    className="mt-2 px-4 py-1 bg-green-600 text-white rounded-md hover:bg-green-700 transition"
+                    className="px-4 py-1 bg-green-600 text-white rounded-md hover:bg-green-700 transition"
                   >
-                    Save Status
+                    Save
                   </button>
-                </>
+                </div>
               ) : (
-                <span className="text-gray-800 font-semibold">{status}</span>
+                <p className="text-gray-800 font-semibold">{status}</p>
               )}
             </div>
           </div>
@@ -222,26 +221,28 @@ const ReportDetails: React.FC<Props> = ({ loggedInOfficer }) => {
         {isAssigned && (
           <div className="bg-white rounded-2xl shadow-lg p-6">
             <h3 className="text-lg font-semibold text-gray-700 mb-2">Transfer Case</h3>
-            <select
-              value={transferTo}
-              onChange={(e) => setTransferTo(e.target.value)}
-              className="border px-3 py-1 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 mt-1"
-            >
-              <option value="">Select Officer</option>
-              {availableOfficers
-                .filter((off) => off.name !== report.assignedOfficer)
-                .map((off, idx) => (
-                  <option key={idx} value={off.name}>
-                    {off.name} ({off.department})
-                  </option>
-                ))}
-            </select>
-            <button
-              onClick={handleTransfer}
-              className="mt-2 px-4 py-1 bg-orange-600 text-white rounded-md hover:bg-orange-700 transition"
-            >
-              Transfer Case
-            </button>
+            <div className="flex gap-2 items-center">
+              <select
+                value={transferTo}
+                onChange={(e) => setTransferTo(e.target.value)}
+                className="border px-3 py-1 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                <option value="">Select Officer</option>
+                {availableOfficers
+                  .filter((off) => off.name !== report.assignedOfficer)
+                  .map((off, idx) => (
+                    <option key={idx} value={off.name}>
+                      {off.name} ({off.department})
+                    </option>
+                  ))}
+              </select>
+              <button
+                onClick={handleTransfer}
+                className="px-4 py-1 bg-orange-600 text-white rounded-md hover:bg-orange-700 transition"
+              >
+                Transfer
+              </button>
+            </div>
           </div>
         )}
 
@@ -252,13 +253,13 @@ const ReportDetails: React.FC<Props> = ({ loggedInOfficer }) => {
         </div>
 
         {/* Evidence Files */}
-        {report.files && report.files.length > 0 && (
+        {report.files?.length ? (
           <div className="bg-white rounded-2xl shadow-lg p-6">
             <h3 className="text-xl font-semibold text-gray-800 mb-4">Evidence Files</h3>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {report.files.map((file, index) => (
+              {report.files.map((file, idx) => (
                 <div
-                  key={index}
+                  key={idx}
                   className="border rounded-lg p-4 bg-gray-50 hover:shadow-md transition flex flex-col"
                 >
                   <p className="font-medium text-gray-700 mb-2">{file.name || "File"}</p>
@@ -281,7 +282,7 @@ const ReportDetails: React.FC<Props> = ({ loggedInOfficer }) => {
                   )}
                   {file.url && (
                     <button
-                      onClick={() => handleDownload(file.url, file.name || "file")}
+                      onClick={() => handleDownload(file.url!, file.name || "file")}
                       className="mt-auto bg-blue-600 text-white px-3 py-1 rounded-md hover:bg-blue-700 flex items-center justify-center gap-1"
                     >
                       <FiDownload /> Download
@@ -291,21 +292,22 @@ const ReportDetails: React.FC<Props> = ({ loggedInOfficer }) => {
               ))}
             </div>
           </div>
-        )}
+        ) : null}
 
         {/* Status History */}
-        {report.statusHistory && report.statusHistory.length > 0 && (
+        {report.statusHistory?.length ? (
           <div className="bg-gray-50 rounded-lg p-4 mt-4">
             <h4 className="font-semibold text-gray-700 mb-2">Status History</h4>
             <ul className="space-y-1 text-gray-800 text-sm">
               {report.statusHistory.map((item, idx) => (
                 <li key={idx}>
-                  {new Date(item.date).toLocaleString()}: <strong>{item.status}</strong> by {item.updatedBy}
+                  {new Date(item.date).toLocaleString()}: <strong>{item.status}</strong> by{" "}
+                  {item.updatedBy}
                 </li>
               ))}
             </ul>
           </div>
-        )}
+        ) : null}
       </div>
     </div>
   );
