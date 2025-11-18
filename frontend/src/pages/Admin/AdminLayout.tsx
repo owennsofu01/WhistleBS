@@ -9,6 +9,7 @@ import {
   FiHome,
   FiLogOut,
 } from "react-icons/fi";
+import { BsFilePerson } from "react-icons/bs";
 
 const AdminLayout: React.FC = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -16,7 +17,7 @@ const AdminLayout: React.FC = () => {
 
   const links = [
     { path: "/admins", label: "Dashboard", icon: <FiHome /> },
-   
+   { path: "/admin/register", label: "Register", icon: <BsFilePerson /> },
     { path: "/admin/analytics", label: "Analytics", icon: <FiPieChart /> },
     { path: "/admin/monitoring", label: "Monitoring", icon: <FiActivity /> },
   ];

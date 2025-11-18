@@ -2,50 +2,80 @@ import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 
 interface Report {
-  title: string;
-  description: string;
+  description?: string;
   category: string;
   anonymous: boolean;
   name?: string;
   email?: string;
   files?: any[];
-  assignedOfficer: string;
-  trackingNumber: string;
+  assigned_officer_name?: string;
+  assigned_officer_email?: string;
+  tracking_number: string;
   status?: string;
   transferredFrom?: string;
 }
 
+interface Summary {
+  totalCases: number;
+  totalPending: number;
+  totalResolved: number;
+  totalEscalated: number;
+}
+
 interface Props {
-  loggedInOfficer: string;
+  loggedInOfficer: string | { name: string };
 }
 
 const ReportList: React.FC<Props> = ({ loggedInOfficer }) => {
   const [reports, setReports] = useState<Report[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
+  const [summary, setSummary] = useState<Summary>({
+    totalCases: 0,
+    totalPending: 0,
+    totalResolved: 0,
+    totalEscalated: 0,
+  });
+
+  // Ensure loggedInOfficer is always a string
+  const officerName =
+    typeof loggedInOfficer === "string" ? loggedInOfficer : loggedInOfficer?.name;
 
   useEffect(() => {
-    fetch("/form.json")
-      .then((res) => res.json())
-      .then((data: Report[]) => {
-        const officerReports = data.filter(
-          (r) =>
-            r.assignedOfficer.toLowerCase().trim() === loggedInOfficer.toLowerCase().trim() ||
-            r.transferredFrom?.toLowerCase().trim() === loggedInOfficer.toLowerCase().trim()
+    if (!officerName) return;
+
+    const fetchReports = async () => {
+      try {
+        const res = await fetch(
+          `http://localhost:5000/api/reports/officer/:officerId}`
         );
-        setReports(officerReports);
-      })
-      .catch((err) => console.error("Error loading form.json:", err));
-  }, [loggedInOfficer]);
+
+        if (!res.ok) throw new Error("Failed to fetch reports");
+
+        const data = await res.json();
+
+        // Expecting { reports: Report[], summary: Summary }
+        setReports(data.reports || []);
+        setSummary(
+          data.summary || { totalCases: 0, totalPending: 0, totalResolved: 0, totalEscalated: 0 }
+        );
+      } catch (err) {
+        console.error("Error fetching reports:", err);
+        setReports([]);
+        setSummary({ totalCases: 0, totalPending: 0, totalResolved: 0, totalEscalated: 0 });
+      }
+    };
+
+    fetchReports();
+  }, [officerName]);
 
   // Filter reports based on search term
   const filteredReports = reports.filter(
     (r) =>
-      r.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      r.trackingNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      r.tracking_number.toLowerCase().includes(searchTerm.toLowerCase()) ||
       r.category.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  // Helper: get badge color based on status
+  // Status badge classes
   const getStatusBadge = (status?: string) => {
     switch (status?.toLowerCase()) {
       case "pending":
@@ -54,6 +84,8 @@ const ReportList: React.FC<Props> = ({ loggedInOfficer }) => {
         return "bg-red-100 text-red-700";
       case "resolved":
         return "bg-green-100 text-green-700";
+      case "escalated":
+        return "bg-orange-100 text-orange-800";
       default:
         return "bg-gray-100 text-gray-700";
     }
@@ -75,10 +107,18 @@ const ReportList: React.FC<Props> = ({ loggedInOfficer }) => {
           </Link>
         </div>
 
+        {/* Summary Cards */}
+        <div className="flex gap-4 mb-6 flex-wrap">
+          <SummaryCard label="Total Cases" value={summary.totalCases} color="bg-blue-600" />
+          <SummaryCard label="Pending" value={summary.totalPending} color="bg-yellow-500" />
+          <SummaryCard label="Resolved" value={summary.totalResolved} color="bg-green-500" />
+          <SummaryCard label="Escalated" value={summary.totalEscalated} color="bg-orange-500" />
+        </div>
+
         {/* Search */}
         <input
           type="text"
-          placeholder="Search by title, tracking number, or category..."
+          placeholder="Search by tracking number or category..."
           className="border border-gray-300 rounded-md px-4 py-2 mb-4 w-full focus:ring-2 focus:ring-blue-500 focus:outline-none"
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
@@ -98,9 +138,6 @@ const ReportList: React.FC<Props> = ({ loggedInOfficer }) => {
                     Tracking #
                   </th>
                   <th className="py-3 px-5 text-left text-sm font-semibold uppercase tracking-wider">
-                    Title
-                  </th>
-                  <th className="py-3 px-5 text-left text-sm font-semibold uppercase tracking-wider">
                     Category
                   </th>
                   <th className="py-3 px-5 text-left text-sm font-semibold uppercase tracking-wider">
@@ -117,19 +154,16 @@ const ReportList: React.FC<Props> = ({ loggedInOfficer }) => {
               <tbody>
                 {filteredReports.map((report) => {
                   const isTransferred =
-                    report.assignedOfficer.toLowerCase() !== loggedInOfficer.toLowerCase();
+                    report.assigned_officer_name?.toLowerCase() !== officerName.toLowerCase();
                   return (
                     <tr
-                      key={report.trackingNumber}
+                      key={report.tracking_number}
                       className={`border-b last:border-none hover:bg-blue-50 transition ${
                         isTransferred ? "bg-gray-50" : ""
                       }`}
                     >
                       <td className="py-3 px-5 font-medium text-gray-700">
-                        {report.trackingNumber}
-                      </td>
-                      <td className="py-3 px-5 font-semibold text-gray-800">
-                        {report.title}
+                        {report.tracking_number}
                       </td>
                       <td className="py-3 px-5 text-gray-600">{report.category}</td>
                       <td className="py-3 px-5">
@@ -142,7 +176,7 @@ const ReportList: React.FC<Props> = ({ loggedInOfficer }) => {
                         </span>
                       </td>
                       <td className="py-3 px-5 text-gray-700">
-                        {report.assignedOfficer}
+                        {report.assigned_officer_name}
                         {isTransferred && report.transferredFrom && (
                           <span className="text-sm text-gray-500 ml-2 italic">
                             (Transferred from {report.transferredFrom})
@@ -151,7 +185,7 @@ const ReportList: React.FC<Props> = ({ loggedInOfficer }) => {
                       </td>
                       <td className="py-3 px-5 text-center">
                         <Link
-                          to={`/reports/${report.trackingNumber}`}
+                          to={`/reports/${report.tracking_number}`}
                           className={`inline-block px-4 py-1.5 rounded-lg font-medium transition ${
                             isTransferred
                               ? "bg-gray-500 text-white cursor-not-allowed"
@@ -172,5 +206,17 @@ const ReportList: React.FC<Props> = ({ loggedInOfficer }) => {
     </div>
   );
 };
+
+// Summary Card Component
+const SummaryCard: React.FC<{ label: string; value: number; color: string }> = ({
+  label,
+  value,
+  color,
+}) => (
+  <div className={`p-4 rounded-lg shadow-md text-white ${color} min-w-[120px] text-center`}>
+    <div className="text-lg font-semibold">{label}</div>
+    <div className="text-2xl font-bold">{value}</div>
+  </div>
+);
 
 export default ReportList;

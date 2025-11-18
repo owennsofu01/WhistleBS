@@ -10,7 +10,7 @@ import ReportDetails from "./components/Admin/ReportDetail";
 import Settings from "./pages/Settings";
 import ReportList from "./components/Admin/ReportList";
 import OfficerDashboard from "./pages/OfficerDashboard";
-import ManageUsers from "./pages/ManageUsers";
+import ManageUsers from "./components/Admin/ManageUsers";
 import CategoriesConfig from "./pages/CategoriesConfig";
 import Analytics from "./pages/Admin/Analytics";
 import SystemMonitoring from "./pages/Admin/SystemMonitoring";
@@ -19,6 +19,7 @@ import ProtectedRoute from "./components/Common/ProtectedRoute";
 import { getUserSession } from "./components/Common/auth";
 import CaseAction from "./components/Admin/CaseAction";
 import OfficerLayout from "./pages/OfficerLayout";
+import AdminRegisterOfficer from "./pages/Admin/Register";
 
 const AppContent: React.FC<{
   loggedInOfficer: string | null;
@@ -62,6 +63,14 @@ const AppContent: React.FC<{
             element={
               <ProtectedRoute role="admin">
                 <Analytics />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/register"
+            element={
+              <ProtectedRoute role="admin">
+                <AdminRegisterOfficer />
               </ProtectedRoute>
             }
           />

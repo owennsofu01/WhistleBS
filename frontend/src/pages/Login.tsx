@@ -3,20 +3,6 @@ import { useNavigate, Link } from "react-router-dom";
 import { setUserSession, getUserSession } from "../components/Common/auth";
 import { FiEye, FiEyeOff } from "react-icons/fi";
 
-interface User {
-  username: string;
-  email: string;
-  password: string;
-  role: "admin" | "officer" | "hr"; // added hr
-}
-
-const users: User[] = [
-  { username: "admin", email: "admin@example.com", password: "admin123", role: "admin" },
-  { username: "John Banda", email: "john@example.com", password: "john123", role: "officer" },
-  { username: "Mary Phiri", email: "mary@example.com", password: "mary123", role: "officer" },
-  { username: "HR User", email: "hr@example.com", password: "hr123", role: "hr" }, // hr user
-];
-
 interface LoginProps {
   setLoggedInOfficer?: (name: string) => void;
 }
@@ -33,37 +19,47 @@ const Login: React.FC<LoginProps> = ({ setLoggedInOfficer }) => {
     const user = getUserSession();
     if (user) {
       if (user.role === "admin") navigate("/admin");
-      else if (user.role === "officer" || user.role === "hr") navigate("/officer"); // hr uses officer dashboard
+      else if (user.role === "officer") navigate("/officer");
     }
   }, [navigate]);
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     setLoading(true);
 
-    setTimeout(() => {
-      const user = users.find(
-        (u) => (u.username === identifier || u.email === identifier) && u.password === password
-      );
+    try {
+      const res = await fetch("http://localhost:5000/api/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ identifier, password }),
+      });
 
-      if (!user) {
-        setError("Invalid username/email or password");
+      const data = await res.json();
+
+      if (!res.ok) {
+        setError(data.error || "Login failed");
         setLoading(false);
         return;
       }
 
+      const user = data.user;
+
       setUserSession({ username: user.username, role: user.role });
 
-      if ((user.role === "officer" || user.role === "hr") && setLoggedInOfficer) {
+      if (user.role === "officer" && setLoggedInOfficer) {
         setLoggedInOfficer(user.username);
       }
 
       if (user.role === "admin") navigate("/admin");
-      else if (user.role === "officer" || user.role === "hr") navigate("/officer"); // hr uses same dashboard
+      else if (user.role === "officer") navigate("/officer");
 
+    } catch (err) {
+      console.error(err);
+      setError("Server error. Please try again later.");
+    } finally {
       setLoading(false);
-    }, 1000);
+    }
   };
 
   return (
@@ -83,7 +79,6 @@ const Login: React.FC<LoginProps> = ({ setLoggedInOfficer }) => {
             required
           />
 
-          {/* Password field with visibility toggle */}
           <div className="relative">
             <input
               type={showPassword ? "text" : "password"}
@@ -132,7 +127,6 @@ const Login: React.FC<LoginProps> = ({ setLoggedInOfficer }) => {
           Don't have an account? <span className="text-blue-600 font-medium">Contact Admin</span>
         </p>
 
-        {/* Home button */}
         <div className="mt-6 text-center">
           <Link
             to="/"

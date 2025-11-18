@@ -2,7 +2,7 @@ import React from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   FiUsers,
-  FiSettings,
+  
   FiPieChart,
   FiFolder,
   FiActivity,
@@ -30,6 +30,9 @@ const AdminDashboard: React.FC = () => {
         <nav className="space-y-3">
           <Link to="/admin" className="block text-gray-700 hover:text-blue-600 font-medium">
             Dashboard
+          </Link>
+          <Link to="/admin/register" className="block text-gray-700 hover:text-blue-600 font-medium">
+           User Register
           </Link>
          
           <Link to="/admin/analytics" className="block text-gray-700 hover:text-blue-600 font-medium">
