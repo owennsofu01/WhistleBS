@@ -1,175 +1,205 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { FiUser, FiSearch, FiEye } from "react-icons/fi";
+import {
+  FiUsers,
+  FiAlertTriangle,
+  FiCheckCircle,
+  FiClock,
+  FiFileText,
+} from "react-icons/fi";
+import {
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  Tooltip,
+  CartesianGrid,
+  ResponsiveContainer,
+  PieChart,
+  Pie,
+  Cell,
+  Legend,
+} from "recharts";
 
-interface Officer {
-  id: number;
-  name: string;
-  department: string;
-  role: string;
+interface Report {
+  title: string;
+  description: string;
+  category: string;
+  anonymous: boolean;
+  name?: string;
+  email?: string;
+  person_involved?: string;
+  files?: any[];
+  tracking_number: string;
+  assigned_officer_name?: string;
+  assigned_officer_email?: string;
+  department_name?: string;
   status: string;
-  reports: number;
 }
 
-const OfficerDashboard: React.FC = () => {
-  const [searchTerm, setSearchTerm] = useState("");
-  const [selectedDepartment, setSelectedDepartment] = useState("All");
-  const [selectedStatus, setSelectedStatus] = useState("All");
+interface Props {
+  loggedInOfficer: any; // { username, role }
+}
 
-  const officers: Officer[] = [
-    {
-      id: 1,
-      name: "John Banda",
-      department: "Legal",
-      role: "Compliance Officer",
-      status: "Active",
-      reports: 23,
-    },
-    {
-      id: 2,
-      name: "Mary Phiri",
-      department: "Audit",
-      role: "Auditor",
-      status: "On Leave",
-      reports: 15,
-    },
-    {
-      id: 3,
-      name: "Brian Zulu",
-      department: "Credit",
-      role: "Loan Officer",
-      status: "Active",
-      reports: 9,
-    },
+const COLORS = ["#AD974F", "#8E793E", "#231F20", "#EAEAEA"];
+
+const OfficerDashboard: React.FC<Props> = ({ loggedInOfficer }) => {
+  const [reports, setReports] = useState<Report[]>([]);
+  const [users] = useState<number>(18); // Example static user count
+  const username = loggedInOfficer?.username || loggedInOfficer;
+
+  useEffect(() => {
+    const fetchReports = async () => {
+      try {
+        const res = await fetch("http://localhost:5000/api/reports/all");
+        const data: Report[] = await res.json();
+        setReports(Array.isArray(data) ? data : []); // ensure it's an array
+      } catch (err) {
+        console.error("Error fetching reports:", err);
+        setReports([]);
+      }
+    };
+
+    fetchReports();
+  }, []);
+
+  // Calculate stats
+  const totalCases = reports.length;
+  const pending = reports.filter((r) => r.status === "Pending").length;
+  const resolved = reports.filter((r) => r.status === "Resolved").length;
+  const escalated = reports.filter((r) => r.status === "Escalated").length;
+  const anonymous = reports.filter((r) => r.anonymous).length;
+
+  // Category breakdown
+  const categoryData = Object.entries(
+    reports.reduce((acc, r) => {
+      acc[r.category] = (acc[r.category] || 0) + 1;
+      return acc;
+    }, {} as Record<string, number>)
+  ).map(([category, value]) => ({ category, value }));
+
+  // Trend data example
+  const trendData = [
+    { month: "Jan", reports: 3 },
+    { month: "Feb", reports: 5 },
+    { month: "Mar", reports: 4 },
+    { month: "Apr", reports: 6 },
+    { month: "May", reports: 3 },
+    { month: "Jun", reports: 7 },
   ];
 
-  // Filter officers based on search, department, and status
-  const filteredOfficers = officers.filter((officer) => {
-    const matchesSearch = officer.name.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesDepartment = selectedDepartment === "All" || officer.department === selectedDepartment;
-    const matchesStatus = selectedStatus === "All" || officer.status === selectedStatus;
-    return matchesSearch && matchesDepartment && matchesStatus;
-  });
-
-  const departments = ["All", "Legal", "Audit", "Credit"];
-  const statuses = ["All", "Active", "On Leave"];
+  // Mock recent activity
+  const activities = [
+    { text: "New report submitted", time: "2h ago" },
+    { text: "Case escalated to officer", time: "5h ago" },
+    { text: "Case resolved successfully", time: "1d ago" },
+  ];
 
   return (
-    <div className="flex min-h-screen bg-gray-100">
-      {/* Sidebar */}
-      <aside className="w-64 bg-white shadow-md p-6 flex flex-col space-y-6">
-        <h1 className="text-2xl font-bold text-blue-700">Admin Panel</h1>
-        <nav className="space-y-3">
-          <Link to="/admin" className="block text-gray-700 hover:text-blue-600 font-medium">Dashboard</Link>
-          <Link to="/reports" className="block text-gray-700 hover:text-blue-600 font-medium">Reports</Link>
-          <Link to="/officers" className="block text-blue-600 font-semibold">Officers</Link>
-          <Link to="/settings" className="block text-gray-700 hover:text-blue-600 font-medium">Settings</Link>
-        </nav>
-        <div className="mt-auto">
-          <button className="w-full bg-red-600 text-white py-2 rounded-md hover:bg-red-700">Logout</button>
+    <div className="min-h-screen bg-[#EAEAEA] p-6 md:p-10">
+      <h2 className="text-3xl font-bold text-[#231F20] mb-6">
+        Welcome, {username}
+      </h2>
+
+      {/* KPI CARDS */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6 mb-8">
+        <KpiCard icon={<FiFileText />} label="Total Cases" value={totalCases} color="#8E793E" />
+        <KpiCard icon={<FiClock />} label="Pending" value={pending} color="#AD974F" />
+        <KpiCard icon={<FiCheckCircle />} label="Resolved" value={resolved} color="#231F20" />
+        <KpiCard icon={<FiAlertTriangle />} label="Escalated" value={escalated} color="#D97706" />
+        <KpiCard icon={<FiUsers />} label="Anonymous" value={anonymous} color="#8B5CF6" />
+
+        {/* Extra for officer */}
+        <KpiCard icon={<FiUsers />} label="Total Users" value={users} color="#22C55E" />
+        <KpiCard icon={<FiFileText />} label="Categories" value={categoryData.length} color="#F59E0B" />
+      </div>
+
+      {/* CHARTS SECTION */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-10">
+        <div className="bg-white rounded-2xl p-6 shadow-md">
+          <h3 className="text-lg font-semibold text-[#231F20] mb-4">Reports Trend Over Time</h3>
+          <ResponsiveContainer width="100%" height={300}>
+            <LineChart data={trendData}>
+              <CartesianGrid strokeDasharray="3 3" />
+              <XAxis dataKey="month" />
+              <YAxis />
+              <Tooltip />
+              <Line type="monotone" dataKey="reports" stroke="#AD974F" strokeWidth={2} />
+            </LineChart>
+          </ResponsiveContainer>
         </div>
-      </aside>
 
-      {/* Main Content */}
-      <main className="flex-1 p-8">
-        <header className="flex flex-col md:flex-row md:justify-between md:items-center mb-6 gap-4">
-          <h2 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
-            <FiUser /> Officer Management
-          </h2>
+        <div className="bg-white rounded-2xl p-6 shadow-md">
+          <h3 className="text-lg font-semibold text-[#231F20] mb-4">Reports by Category</h3>
+          <ResponsiveContainer width="100%" height={300}>
+            <PieChart>
+              <Pie data={categoryData} dataKey="value" nameKey="category" outerRadius={120} label>
+                {categoryData.map((_, index) => (
+                  <Cell key={index} fill={COLORS[index % COLORS.length]} />
+                ))}
+              </Pie>
+              <Tooltip />
+              <Legend />
+            </PieChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
 
-          <div className="flex flex-col md:flex-row gap-3">
-            {/* Search */}
-            <div className="relative">
-              <FiSearch className="absolute left-3 top-3 text-gray-400" />
-              <input
-                type="text"
-                placeholder="Search officers..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="border border-gray-300 rounded-md pl-10 pr-4 py-2 w-64 focus:ring-2 focus:ring-blue-500 focus:outline-none"
-              />
+      {/* RECENT ACTIVITY + REPORT LIST */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <div className="bg-white rounded-2xl p-6 shadow-md">
+          <h3 className="text-lg font-semibold text-[#231F20] mb-4">Recent Activity</h3>
+          <ul className="divide-y">
+            {activities.map((act, i) => (
+              <li key={i} className="py-3 flex justify-between text-gray-700">
+                <span>{act.text}</span>
+                <span className="text-sm text-gray-500">{act.time}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="bg-white rounded-2xl p-6 shadow-md">
+          <h3 className="text-lg font-semibold text-[#231F20] mb-4">Reports Assigned to You</h3>
+          {reports.length === 0 ? (
+            <p className="text-gray-600">No reports available.</p>
+          ) : (
+            <div className="grid gap-4">
+              {reports.map((report) => (
+                <Link
+                  key={report.tracking_number}
+                  to={`/reports/${report.tracking_number}`}
+                  className="border border-gray-200 rounded-lg p-4 hover:shadow transition bg-[#F9F9F9]"
+                >
+                  <h4 className="font-semibold text-[#231F20]">{report.title || report.category}</h4>
+                  <p className="text-sm text-gray-600">
+                    Officer: {report.assigned_officer_name} | Email: {report.assigned_officer_email || "N/A"}
+                  </p>
+                  <p className="text-xs text-gray-500">
+                    Status: {report.status} | {report.anonymous ? "Anonymous" : "Identified"}
+                  </p>
+                </Link>
+              ))}
             </div>
-
-            {/* Department Filter */}
-            <select
-              value={selectedDepartment}
-              onChange={(e) => setSelectedDepartment(e.target.value)}
-              className="border border-gray-300 rounded-md px-4 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none"
-            >
-              {departments.map((dept) => (
-                <option key={dept} value={dept}>{dept}</option>
-              ))}
-            </select>
-
-            {/* Status Filter */}
-            <select
-              value={selectedStatus}
-              onChange={(e) => setSelectedStatus(e.target.value)}
-              className="border border-gray-300 rounded-md px-4 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none"
-            >
-              {statuses.map((status) => (
-                <option key={status} value={status}>{status}</option>
-              ))}
-            </select>
-          </div>
-        </header>
-
-        {/* Officer Table */}
-        <div className="bg-white shadow rounded-lg overflow-hidden">
-          <table className="w-full border-collapse">
-            <thead className="bg-blue-600 text-white">
-              <tr>
-                <th className="p-3 text-left text-sm font-semibold">#</th>
-                <th className="p-3 text-left text-sm font-semibold">Name</th>
-                <th className="p-3 text-left text-sm font-semibold">Department</th>
-                <th className="p-3 text-left text-sm font-semibold">Role</th>
-                <th className="p-3 text-left text-sm font-semibold">Status</th>
-                <th className="p-3 text-left text-sm font-semibold">Reports</th>
-                <th className="p-3 text-center text-sm font-semibold">Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredOfficers.map((officer) => (
-                <tr key={officer.id} className="border-b hover:bg-gray-50 transition">
-                  <td className="p-3">{officer.id}</td>
-                  <td className="p-3 font-medium text-gray-700">{officer.name}</td>
-                  <td className="p-3">{officer.department}</td>
-                  <td className="p-3">{officer.role}</td>
-                  <td className="p-3">
-                    <span
-                      className={`px-3 py-1 rounded-full text-xs font-semibold ${
-                        officer.status === "Active"
-                          ? "bg-green-100 text-green-700"
-                          : "bg-yellow-100 text-yellow-700"
-                      }`}
-                    >
-                      {officer.status}
-                    </span>
-                  </td>
-                  <td className="p-3">{officer.reports}</td>
-                  <td className="p-3 text-center">
-                    <Link
-                      to={`/officers/${officer.id}`}
-                      className="text-blue-600 hover:text-blue-800 font-medium flex items-center gap-1 justify-center"
-                    >
-                      <FiEye /> View
-                    </Link>
-                  </td>
-                </tr>
-              ))}
-              {filteredOfficers.length === 0 && (
-                <tr>
-                  <td colSpan={7} className="text-center text-gray-500 py-4">
-                    No officers found.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
+          )}
         </div>
-      </main>
+      </div>
     </div>
   );
 };
+
+// KPI Card component
+const KpiCard: React.FC<{ icon: React.ReactNode; label: string; value: number; color: string }> = ({
+  icon,
+  label,
+  value,
+  color,
+}) => (
+  <div className="flex flex-col items-center justify-center p-6 rounded-2xl shadow-md text-white" style={{ backgroundColor: color }}>
+    <div className="text-3xl mb-2">{icon}</div>
+    <h4 className="text-lg font-semibold">{label}</h4>
+    <p className="text-2xl font-bold">{value}</p>
+  </div>
+);
 
 export default OfficerDashboard;

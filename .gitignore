@@ -1,0 +1,66 @@
+# ============================
+# Logs
+# ============================
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ============================
+# Node Modules (Ignore in both frontend & backend)
+# ============================
+node_modules/
+frontend/node_modules/
+backend/node_modules/
+**/node_modules/
+
+# ============================
+# Build Output (Ignore in both)
+# ============================
+dist/
+build/
+frontend/dist/
+frontend/build/
+backend/dist/
+**/dist/
+**/build/
+
+# ============================
+# Environment Files
+# ============================
+.env
+frontend/.env
+backend/.env
+**/.env
+
+# ============================
+# Package Files (If you want to ignore them)
+# Remove these lines if you want to commit package.json normally
+# ============================
+package-lock.json
+frontend/package-lock.json
+backend/package-lock.json
+**/package-lock.json
+
+# ============================
+# Editor / OS files
+# ============================
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+
+# Windows / Visual Studio
+*.suo
+*.njsproj
+*.sln
+*.sw?
+
+# ============================
+# Optional: ignore uploaded evidence
+# ============================
+uploads/
+backend/uploads/
+**/uploads/
