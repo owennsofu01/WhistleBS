@@ -1,0 +1,274 @@
+@import url('https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap');
+@import 'tailwindcss';
+
+/* ==========================================================================
+   WhistleBS design tokens
+
+   Palette: "vault navy + secure green". Navy carries authority and calm —
+   appropriate for a system people use when they are frightened. Green is
+   reserved for confirmation and resolution, red strictly for destructive or
+   failed states, so colour always means the same thing.
+
+   Every colour is defined on `:root` first, then re-declared for dark mode, so
+   no token exists only inside a media query.
+   ========================================================================== */
+
+@theme {
+  --font-display: 'Lexend', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Source Sans 3', ui-sans-serif, system-ui, sans-serif;
+
+  /* Dashboard density: a tighter scale than a marketing site would use. */
+  --spacing-app: 1.5rem;
+
+  --radius-card: 0.75rem;
+  --radius-control: 0.5rem;
+
+  --shadow-card: 0 1px 2px 0 rgb(15 23 42 / 0.04), 0 1px 3px 0 rgb(15 23 42 / 0.06);
+  --shadow-raised: 0 4px 6px -1px rgb(15 23 42 / 0.07), 0 2px 4px -2px rgb(15 23 42 / 0.05);
+  --shadow-overlay: 0 20px 25px -5px rgb(15 23 42 / 0.12), 0 8px 10px -6px rgb(15 23 42 / 0.08);
+}
+
+:root {
+  color-scheme: light;
+
+  /* Surfaces */
+  --surface-canvas: #f6f7f9;
+  --surface-raised: #ffffff;
+  --surface-sunken: #eef1f5;
+  --surface-inverse: #14243c;
+
+  /* Text — all pairings below meet WCAG AA (4.5:1) on their surface. */
+  --text-primary: #14243c;
+  --text-secondary: #4a5a70;
+  --text-muted: #64748b;
+  --text-inverse: #ffffff;
+  --text-on-brand: #ffffff;
+
+  /* Brand */
+  --brand: #1e3a5f;
+  --brand-hover: #172d4a;
+  --brand-subtle: #e8edf4;
+  --brand-border: #c2d0e2;
+
+  /* Semantic status. Each has a text tone dark enough to read on its tint. */
+  --success: #047857;
+  --success-subtle: #e7f5ef;
+  --success-text: #05603a;
+
+  --warning: #b45309;
+  --warning-subtle: #fdf3e7;
+  --warning-text: #92400e;
+
+  --danger: #b91c1c;
+  --danger-hover: #991b1b;
+  --danger-subtle: #fdecec;
+  --danger-text: #991b1b;
+
+  --info: #1d4ed8;
+  --info-subtle: #eaf0fe;
+  --info-text: #1e40af;
+
+  --border: #dde3ea;
+  --border-strong: #c3ccd8;
+  --focus-ring: #2563eb;
+}
+
+/* System dark mode, unless the user has explicitly chosen light. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+
+    --surface-canvas: #0f172a;
+    --surface-raised: #172136;
+    --surface-sunken: #0b1220;
+    --surface-inverse: #e2e8f0;
+
+    --text-primary: #f1f5f9;
+    --text-secondary: #b6c2d4;
+    --text-muted: #94a3b8;
+    --text-inverse: #0f172a;
+    --text-on-brand: #ffffff;
+
+    /* Lifted off the navy floor so the brand still reads as a distinct layer. */
+    --brand: #4a7ab8;
+    --brand-hover: #5d8bc7;
+    --brand-subtle: #1c2b45;
+    --brand-border: #2f4568;
+
+    --success: #34d399;
+    --success-subtle: #10281f;
+    --success-text: #6ee7b7;
+
+    --warning: #fbbf24;
+    --warning-subtle: #2a2011;
+    --warning-text: #fcd34d;
+
+    --danger: #f87171;
+    --danger-hover: #fca5a5;
+    --danger-subtle: #2c1517;
+    --danger-text: #fca5a5;
+
+    --info: #60a5fa;
+    --info-subtle: #14243f;
+    --info-text: #93c5fd;
+
+    --border: #253449;
+    --border-strong: #35496a;
+    --focus-ring: #60a5fa;
+  }
+}
+
+/* Explicit choice always wins over the system preference. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --surface-canvas: #0f172a;
+  --surface-raised: #172136;
+  --surface-sunken: #0b1220;
+  --surface-inverse: #e2e8f0;
+
+  --text-primary: #f1f5f9;
+  --text-secondary: #b6c2d4;
+  --text-muted: #94a3b8;
+  --text-inverse: #0f172a;
+  --text-on-brand: #ffffff;
+
+  --brand: #4a7ab8;
+  --brand-hover: #5d8bc7;
+  --brand-subtle: #1c2b45;
+  --brand-border: #2f4568;
+
+  --success: #34d399;
+  --success-subtle: #10281f;
+  --success-text: #6ee7b7;
+
+  --warning: #fbbf24;
+  --warning-subtle: #2a2011;
+  --warning-text: #fcd34d;
+
+  --danger: #f87171;
+  --danger-hover: #fca5a5;
+  --danger-subtle: #2c1517;
+  --danger-text: #fca5a5;
+
+  --info: #60a5fa;
+  --info-subtle: #14243f;
+  --info-text: #93c5fd;
+
+  --border: #253449;
+  --border-strong: #35496a;
+  --focus-ring: #60a5fa;
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--surface-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    /* 16px base and 1.6 line-height: long descriptions have to stay readable. */
+    font-size: 1rem;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    color: var(--text-primary);
+    letter-spacing: -0.015em;
+    line-height: 1.25;
+  }
+
+  /*
+   * A single, always-visible focus treatment. Never remove this: keyboard and
+   * screen-reader users have no other way to tell where they are.
+   */
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  :focus:not(:focus-visible) {
+    outline: none;
+  }
+
+  ::selection {
+    background-color: var(--brand);
+    color: var(--text-on-brand);
+  }
+
+  /* Respect a user who has asked the OS for less movement. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer utilities {
+  /* Visible only once focused — the first thing a keyboard user reaches. */
+  .skip-link {
+    position: absolute;
+    left: -9999px;
+    top: 0;
+    z-index: 100;
+  }
+  .skip-link:focus {
+    left: 1rem;
+    top: 1rem;
+  }
+
+  .animate-in {
+    animation: fade-up 300ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes shimmer {
+    100% {
+      transform: translateX(100%);
+    }
+  }
+
+  .skeleton {
+    position: relative;
+    overflow: hidden;
+    background-color: var(--surface-sunken);
+  }
+  .skeleton::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background-image: linear-gradient(
+      90deg,
+      transparent,
+      rgb(255 255 255 / 0.18),
+      transparent
+    );
+    animation: shimmer 1.4s infinite;
+  }
+}

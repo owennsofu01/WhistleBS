@@ -1,0 +1,78 @@
+# WhistleBS — local/production compose topology.
+#
+# Only the frontend (nginx) publishes a port. The API and the database are
+# reachable by service name on the internal network and are not exposed to the
+# host, so there is no way to reach the API bypassing the edge rate limits.
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-whistlebs}
+      POSTGRES_USER: ${POSTGRES_USER:-whistlebs}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-whistlebs}']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - internal
+    # No `ports:` — nothing outside the compose network can reach Postgres.
+
+  backend:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 5000
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-whistlebs}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-whistlebs}
+      DATABASE_SSL: 'false'
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?run `npm run keys:generate` in ./backend}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?run `npm run keys:generate` in ./backend}
+      PII_ENCRYPTION_KEY: ${PII_ENCRYPTION_KEY:?run `npm run keys:generate` in ./backend}
+      CORS_ORIGINS: ${CORS_ORIGINS:?set to your public https origin}
+      UPLOAD_DIR: /app/storage/evidence
+      # nginx sits in front, so X-Forwarded-For is trustworthy here.
+      TRUST_PROXY: 'true'
+    volumes:
+      - evidence:/app/storage/evidence
+    networks:
+      - internal
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # Same-origin: the browser calls /api and nginx proxies it onward.
+        VITE_API_URL: /api
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - '${HTTP_PORT:-8080}:80'
+    networks:
+      - internal
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  db_data:
+  evidence:
+
+networks:
+  internal:
+    driver: bridge
